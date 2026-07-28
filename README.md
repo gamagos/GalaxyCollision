@@ -6,6 +6,8 @@
 
 ## Build
 
+The preferred compiler to build with is clang
+
 ### Microsoft Visual Studio 2026
 
 #### Requirements

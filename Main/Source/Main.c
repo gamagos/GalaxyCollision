@@ -42,12 +42,10 @@ size_t currentIndexbufferObjectsCurrentlyInUse = 0;
 GLuint vertexArraysCurrentlyInUse[1024];
 size_t currentIndexVertexArraysCurrentlyInUse = 0;
 
+// Program config
 int windowWidth = 1'000;
 int windowHeight = 1'000;
 long unsigned int amountStars = 20'000;
-
-float timeSinceStart_PetaSeconds_Float = 0.0f;
-double timeSinceStart_PetaSeconds_Double = 0.0;
 
 int main(int argc, char **argv) 
 {
@@ -128,8 +126,14 @@ int main(int argc, char **argv)
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, SSBO);
     bufferObjectsCurrentlyInUse[currentIndexbufferObjectsCurrentlyInUse++] = SSBO;
 
-    GLuint vertexShader = createShaderFromPath("Main/Resources/shaders/Vertex.glsl", true, GL_VERTEX_SHADER);
-    GLuint fragmentShader = createShaderFromPath("Main/Resources/shaders/Fragment.glsl", true, GL_FRAGMENT_SHADER);
+    // Paths to shader files relative to build root
+    char vertexShaderPath[_MAX_PATH] = GAMAGOS_BUILD_ROOT_DIR;
+    char fragmentShaderPath[_MAX_PATH] = GAMAGOS_BUILD_ROOT_DIR;
+    errno_t success = 0; // NOSONAR
+    success = strcat_s(vertexShaderPath, _MAX_PATH, "Main/Resources/shaders/Vertex.glsl");
+    success = strcat_s(fragmentShaderPath, _MAX_PATH, "Main/Resources/shaders/Fragment.glsl");
+    GLuint vertexShader = createShaderFromPath(vertexShaderPath, true, GL_VERTEX_SHADER);
+    GLuint fragmentShader = createShaderFromPath(fragmentShaderPath, true, GL_FRAGMENT_SHADER);
     
     GLuint shaders[] = {
         vertexShader,
@@ -310,7 +314,7 @@ int main(int argc, char **argv)
     }
 
     size_t i4 = 0;
-    errno_t success = 0;
+    success = 0;
     for (size_t i = 0; i < amountStars; i++)
     {
         success = gamagos_memcpy_s( // Positions 
@@ -419,6 +423,14 @@ int main(int argc, char **argv)
     // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
     mat4 viewMatrix = {0};
     mat4 viewMatrix_previous = {0};
+    camX = (float)sin(camCurrentOrbitAngle) * radius;
+    camZ = (float)cos(camCurrentOrbitAngle) * radius;
+    glm_lookat(
+        (vec3){ camX, camY, camZ },
+        (vec3){ 0.0f, 0.0f, 0.0f },
+        (vec3){ 0.0f, 1.0f, 0.0f },
+        viewMatrix
+    );
     success = 0; // NOSONAR, setting the value to zero is a safety measure to avoid garbage data causing issues
     success = gamagos_memcpy_s(viewMatrix_previous, sizeof(mat4), viewMatrix, sizeof(mat4));
     if (success != 0)
@@ -434,14 +446,6 @@ int main(int argc, char **argv)
         );
         return 1;
     }
-    camX = (float)sin(camCurrentOrbitAngle) * radius;
-    camZ = (float)cos(camCurrentOrbitAngle) * radius;
-    glm_lookat(
-        (vec3){ camX, camY, camZ },
-        (vec3){ 0.0f, 0.0f, 0.0f },
-        (vec3){ 0.0f, 1.0f, 0.0f },
-        viewMatrix
-    );
     GLuint viewMatrixUniformLocation = glGetUniformLocation(primaryShaderProgram, "viewMatrix");
     glUniformMatrix4fv(viewMatrixUniformLocation, 1, GL_FALSE, (GLfloat*)viewMatrix);
 
@@ -586,20 +590,20 @@ int main(int argc, char **argv)
         if (gamagos_compare_mat4(viewMatrix, viewMatrix_previous))
         {
             glUniformMatrix4fv(viewMatrixUniformLocation, 1, GL_FALSE, (GLfloat*)viewMatrix);
-            success = gamagos_memcpy_s(viewMatrix_previous, sizeof(mat4), viewMatrix, sizeof(mat4));
-            if (success != 0)
-            {
-                quitProgramOnError(pointersCurrentlyInUse, currentIndexPointersCurrentlyInUse + 1,
-                    bufferObjectsCurrentlyInUse, currentIndexbufferObjectsCurrentlyInUse + 1,
-                    vertexArraysCurrentlyInUse, currentIndexVertexArraysCurrentlyInUse,
-                    (GLuint[]) {
-                    primaryShaderProgram
-                },
-                    1,
-                    formatString("Memory Copy of viewMatrix to viewMatrix_previous failed with error code: %d (main() (Main.c)))\n", success)
-                );
-                return 1;
-            }
+        }
+        success = gamagos_memcpy_s(viewMatrix_previous, sizeof(mat4), viewMatrix, sizeof(mat4)); //TODO for some reason this needs to be outside the if statement for stability and I don't know why. Find out why
+        if (success != 0)
+        {
+            quitProgramOnError(pointersCurrentlyInUse, currentIndexPointersCurrentlyInUse + 1,
+                bufferObjectsCurrentlyInUse, currentIndexbufferObjectsCurrentlyInUse + 1,
+                vertexArraysCurrentlyInUse, currentIndexVertexArraysCurrentlyInUse,
+                (GLuint[]) {
+                primaryShaderProgram
+            },
+                1,
+                formatString("Memory Copy of viewMatrix to viewMatrix_previous failed with error code: %d (main() (Main.c)))\n", success)
+            );
+            return 1;
         }
         // Mass
         if (mass != mass_previous)

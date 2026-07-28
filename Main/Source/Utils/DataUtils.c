@@ -20,7 +20,7 @@ char* formatString(const char* toFormat, ...)
     va_list args;
     va_start(args, toFormat);
     #ifdef gamagos_OS_IS_WINDOWS //TODO consider defining function _vscprintf and vsprintf_s in GalaxyCollision.h if not defined in std libraries for cleaner code!
-        size_t amountCharacters = _vscprintf(toFormat, args) + 1U; //* There needs to be +1 because _vscprintf just doesn't count null-terminators for some reason
+        size_t amountCharacters = (size_t)_vscprintf(toFormat, args) + 1U; //* There needs to be +1 because _vscprintf just doesn't count null-terminators for some reason
     #elif defined(__linux__)
         size_t amountCharacters = vsnprintf(NULL, 0, toFormat, args) + 1U; //* There needs to be +1 because _vscprintf just doesn't count null-terminators for some reason;
     #endif
@@ -186,7 +186,7 @@ bool gamagos_compare_mat4(mat4 matrix1, mat4 matrix2)
 
     for (size_t i = 0; i < 4; i++)
     {
-        tmp = !memcmp(matrix1[i], matrix2[i], sizeof(vec4));
+        tmp = !memcmp((const void*)matrix1[i], (const void*)matrix2[i], sizeof(vec4));
         if (tmp) { result = true; }
     }
 
