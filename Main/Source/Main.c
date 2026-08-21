@@ -508,6 +508,8 @@ int main(int argc, char **argv)
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, SSBO);
     glUseProgram(primaryShaderProgram);
 
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_BLEND);
     glEnable(GL_DEPTH_TEST);
 
     printf_s("Starting render-loop\n\n");
@@ -711,6 +713,7 @@ int main(int argc, char **argv)
 //TODO add adaptive physics calculation capping. Specifically make accelerationMinimum adaptive
 //TODO seperate physics "frame rate" from graphical frame rate to allow for more precision if there is compute to spare and for more accurate physics at low framerates and also to make graphical frame rate more stable
 //TODO do major code cleanup and lots of abstractions
+//TODO add msaa 2x or even 4x
 
 // Stuff to do at school
 //TODO in cmake make sure target_sources also get ALL non std header files

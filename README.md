@@ -1,12 +1,8 @@
 # Galaxy Collision Simulation in C
 
-## Requirements/Strong Recommendations
-
-- A powerful GPU
-
 ## Build
 
-The preferred compiler to build with is clang
+The prefered compiler to build with is clang
 
 ### Microsoft Visual Studio 2026
 

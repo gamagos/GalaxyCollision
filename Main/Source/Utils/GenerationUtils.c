@@ -293,7 +293,7 @@ Star_32* generateStars32Galaxy(uint32_t amount, BlackHole_32 parentBlackHole)
         stars[i].color.Red   = min( (uint8_t)( (double)stars[i].color.Red   / percentOf255 ), 255 );
         stars[i].color.Green = min( (uint8_t)( (double)stars[i].color.Green / percentOf255 ), 255 );
         stars[i].color.Blue  = min( (uint8_t)( (double)stars[i].color.Blue  / percentOf255 ), 255 );
-        stars[i].color.Alpha = 255;
+        stars[i].color.Alpha = 64;
     }
     return stars;
 }
