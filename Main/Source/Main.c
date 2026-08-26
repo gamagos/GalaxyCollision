@@ -1,4 +1,7 @@
 // (C) Sebastian Fiault 2026
+#ifdef __STDC_LIB_EXT1__
+    #define __STDC_WANT_LIB_EXT1__
+#endif
 #include <errno.h>
 #include <math.h>
 #include <stdbool.h>
