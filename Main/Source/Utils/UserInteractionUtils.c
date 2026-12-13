@@ -1,7 +1,7 @@
 // (C) Sebastian Fiault 2026
 #include <stdio.h>
 
-#include "../GalaxyCollision.h"
+#include "../../Include/GalaxyCollision.h"
 
 void printKeybinds()
 {
@@ -21,9 +21,9 @@ void printKeybinds()
 	printf_s("##  Rotate camera counter-clockwise:  D                      ##\n");
 	printf_s("##  Increase particle mass:           X                      ##\n");
 	printf_s("##  Decrease particle mass:           C                      ##\n");
-	printf_s("##  Increase drag:                    F                      ##\n");
-	printf_s("##  Decrease drag:                    G                      ##\n");
 	printf_s("##  Increase velocity cap:            1                      ##\n");
 	printf_s("##  Decrease velocity cap:            2                      ##\n");
+	printf_s("##  Increase timewarp:                9                      ##\n");
+	printf_s("##  Decrease timewarp:                0                      ##\n");
 	printf_s("###############################################################\n\n");
 }

@@ -1,18 +1,21 @@
 // (C) Sebastian Fiault 2026
+#include <limits.h>
 #include <math.h>
-#include <process.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <Windows.h>
 
-#include "../Constants.h"
-#include "../GalaxyCollision.h"
-#include "../Types.h"
-#include "DataUtils.h"
-#include "PhysicsUtils.h"
-#include "MathUtils.h"
+#include "../../Include/Constants.h"
+#include "../../Include/GalaxyCollision.h"
+#include "../../Include/Types.h"
+#include "../../Include/Utils/DataUtils.h"
+#include "../../Include/Utils/PhysicsUtils.h"
+#include "../../Include/Utils/MathUtils.h"
+
+#ifdef gamagos_OS_IS_WINDOWS
+    #include <Windows.h>
+#endif
 
 Vector3_Int32 generatePosition32(
     int32_t maxX, int32_t maxY, int32_t maxZ, // max
@@ -185,9 +188,9 @@ Vector3_Double64 generateVelocity64(BlackHole_64 parentBlackHole, Star_64 star)
 
 Star_32* generateStars32Galaxy(uint32_t amount, BlackHole_32 parentBlackHole)
 {
-    const int32_t maxX = 1;//
-    const int32_t maxY = 1;//
-    const int32_t maxZ = 1;// To make the galaxy get a more flat cool shape
+    const int32_t maxX = 22;//
+    const int32_t maxY = 22;//
+    const int32_t maxZ = 22;// To make the galaxy get a more flat cool shape
     const int32_t minX = 0;
     const int32_t minY = 0;
     const int32_t minZ = 0;
@@ -243,7 +246,7 @@ Star_32* generateStars32Galaxy(uint32_t amount, BlackHole_32 parentBlackHole)
         //    free(otherStarsTemporary);
         //} //! This is the original code!
         //! This is a temporary bypass!!!!!!!!!!!!!!!
-        stars[i].position_Terameters.x = ( (rand() + 1) % (maxX - minX)) + minX; // + 1 to prevent zero devision
+        stars[i].position_Terameters.x = ( (rand() + 1) % (maxX - minX)) + minX; // + 1 to prevent zero division
         stars[i].position_Terameters.y = ( (rand() + 1) % (maxY - minY)) + minY;
         stars[i].position_Terameters.z = ( (rand() + 1) % (maxZ - minZ)) + minZ;
         stars[i].position_Terameters.x *= (rand() % 2) == 1 ? 1 : -1;// Randomize sign
@@ -290,7 +293,7 @@ Star_32* generateStars32Galaxy(uint32_t amount, BlackHole_32 parentBlackHole)
         stars[i].color.Red   = min( (uint8_t)( (double)stars[i].color.Red   / percentOf255 ), 255 );
         stars[i].color.Green = min( (uint8_t)( (double)stars[i].color.Green / percentOf255 ), 255 );
         stars[i].color.Blue  = min( (uint8_t)( (double)stars[i].color.Blue  / percentOf255 ), 255 );
-        stars[i].color.Alpha = 255;
+        stars[i].color.Alpha = 64;
     }
     return stars;
 }

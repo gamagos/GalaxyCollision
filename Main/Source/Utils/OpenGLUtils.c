@@ -1,19 +1,23 @@
 // (C) Sebastian Fiault
-#include <cglm/cglm.h>
-#include <glad/glad.h>
-#include <GLFW/glfw3.h>
 #include <stdio.h>
 #include <stdbool.h>
 
-#include "../Constants.h"
-#include "../GalaxyCollision.h"
-#include "../Types.h"
-#include "DataUtils.h"
-#include "FileUtils.h"
+// Third party libraries
+#include "../../Libraries/cglm-0.9.6/include/cglm/cglm.h"
+#include "../../Libraries/glad/include/glad/glad.h"
+#include "../../Libraries/glfw-3.4/include/GLFW/glfw3.h"
+
+#include "../../Include/Constants.h"
+#include "../../Include/GalaxyCollision.h"
+#include "../../Include/Types.h"
+#include "../../Include/Utils/DataUtils.h"
+#include "../../Include/Utils/FileUtils.h"
 
 void glfw_error_callback(int code, const char* description)
 {
-	perror( formatString("\nGLFW error %d: %s", code, description) );
+	const char* message = formatString("\nGLFW error %d: %s", code, description);
+	perror(message);
+	safer_free((void**)&message);
 }
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height)
@@ -68,6 +72,9 @@ GLuint createShaderFromPath(char* path, bool pathIsRelativePath, GLenum shaderTy
 		perror( formatString("\n%s Compilation was not successful of shader with source:\n%s\nfrom %s\n", WARNING_TAG, shaderSource, shaderSourcePath));
 		glGetShaderInfoLog(shader, infoLogSizeShader, NULL, infoLog);
 		perror( formatString("\nShader compilation log:\n%s\n", infoLog) );
+		if(shaderSourcePath) { safer_free( (void**)&shaderSourcePath ); }
+		if(shaderSource) { safer_free( (void**)&shaderSource ); }
+
 		return (GLuint)(uintptr_t)NULL;
 	}
 	printf("Compilation of shader was successful\n");

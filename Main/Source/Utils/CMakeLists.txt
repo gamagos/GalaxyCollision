@@ -1,62 +1,71 @@
 # (C) Sebastian Fiault 2026
-add_library(DataUtils STATIC)
+# DataUtils
+if (CMAKE_BUILD_TYPE MATCHES "Release")
+	add_library(DataUtils STATIC)
+else()	
+	add_library(DataUtils)
+endif()
 target_sources(DataUtils
 	PRIVATE 
 		DataUtils.c
 
 	PUBLIC
-		../Constants.h
-		../GalaxyCollision.h
-		DataUtils.h
-		${GALAXY_COLLISION_HEADER_FILE}
+		../../Include/Utils/DataUtils.h
+)
+target_link_libraries(DataUtils
+	PRIVATE
+		cglm
 )
 
-add_library(DebugUtils STATIC)
-target_include_directories(DebugUtils
-	PUBLIC
-		${GLAD_INCLUDE_DIRECTORY}
-		${GLFW_INCLUDE_DIRECTORY}
-)
+# DebugUtils
+if (CMAKE_BUILD_TYPE MATCHES "Release")
+	add_library(DebugUtils STATIC)
+else()	
+	add_library(DebugUtils)
+endif()
 target_sources(DebugUtils
 	PRIVATE 
 		DebugUtils.c
 
 	PUBLIC
-	    ../Constants.h
-		../GalaxyCollision.h
-		DebugUtils.h
-		${GLAD_INCLUDE_DIRECTORY}
-		${GLFW_INCLUDE_DIRECTORY}
-		${GALAXY_COLLISION_HEADER_FILE}
+		../../Include/Utils/DebugUtils.h
 )
 target_link_libraries(DebugUtils
 	PRIVATE
 		DataUtils
+		glad
 )
 
-add_library(FileUtils STATIC)
+# FileUtils
+if (CMAKE_BUILD_TYPE MATCHES "Release")
+	add_library(FileUtils STATIC)
+else()	
+	add_library(FileUtils)
+endif()
 target_sources(FileUtils
 	PRIVATE
 		FileUtils.c
 	
 	PUBLIC
-		../GalaxyCollision.h
-		FileUtils.h
-		${GALAXY_COLLISION_HEADER_FILE}
+		../../Include/Utils/FileUtils.h
 )
 target_link_libraries(FileUtils
 	PRIVATE
 		DataUtils
 )
 
-add_library(GenerationUtils STATIC)
+# Generation Utils
+if (CMAKE_BUILD_TYPE MATCHES "Release")
+	add_library(GenerationUtils STATIC)
+else()	
+	add_library(GenerationUtils)
+endif()
 target_sources(GenerationUtils
 	PRIVATE 
 		GenerationUtils.c
 
 	PUBLIC
-		GenerationUtils.h
-		${GALAXY_COLLISION_HEADER_FILE}
+		../../Include/Utils/GenerationUtils.h
 )
 target_link_libraries(GenerationUtils
 	PRIVATE
@@ -65,34 +74,35 @@ target_link_libraries(GenerationUtils
 		MathUtils
 )
 
-add_library(MathUtils STATIC)
+# MathUtils
+if (CMAKE_BUILD_TYPE MATCHES "Release")
+	add_library(MathUtils STATIC)
+else()	
+	add_library(MathUtils)
+endif()
 target_sources(MathUtils
 	PRIVATE 
 		MathUtils.c
 
 	PUBLIC
-		MathUtils.h
-		${GALAXY_COLLISION_HEADER_FILE}
+		../../Include/Utils/MathUtils.h
 )
 target_link_libraries(MathUtils
 	PRIVATE
 		DataUtils
 )
 
-add_library(OpenGLUtils STATIC)
-target_include_directories(OpenGLUtils
-	PUBLIC
-		${GLAD_INCLUDE_DIRECTORY} # OpenGLUtils depends on glad and glfw
-		${GLFW_INCLUDE_DIRECTORY}
-)
+# OpenGLUtils
+if (CMAKE_BUILD_TYPE MATCHES "Release")
+	add_library(OpenGLUtils STATIC)
+else()	
+	add_library(OpenGLUtils)
+endif()
 target_sources(OpenGLUtils
 	PRIVATE
 		OpenGLUtils.c
 	PUBLIC
-		OpenGLUtils.h
-		${GLAD_INCLUDE_DIRECTORY}
-		${GLFW_INCLUDE_DIRECTORY}
-		${GALAXY_COLLISION_HEADER_FILE}
+		../../Include/Utils/OpenGLUtils.h
 )
 target_link_libraries(OpenGLUtils
 	PRIVATE
@@ -103,22 +113,30 @@ target_link_libraries(OpenGLUtils
 		FileUtils
 )
 
-add_library(PhysicsUtils STATIC)
+# PhysicsUtils
+if (CMAKE_BUILD_TYPE MATCHES "Release")
+	add_library(PhysicsUtils STATIC)
+else()	
+	add_library(PhysicsUtils)
+endif()
 target_sources(PhysicsUtils
 	PRIVATE 
 		PhysicsUtils.c
 
 	PUBLIC
-		PhysicsUtils.h
-		${GALAXY_COLLISION_HEADER_FILE}
+		../../Include/Utils/PhysicsUtils.h
 )
 
-add_library(UserInteractionUtils STATIC)
+# UserInteractionUtils
+if (CMAKE_BUILD_TYPE MATCHES "Release")
+	add_library(UserInteractionUtils STATIC)
+else()	
+	add_library(UserInteractionUtils)
+endif()
 target_sources(UserInteractionUtils
 	PRIVATE 
 		UserInteractionUtils.c
 
 	PUBLIC
-		UserInteractionUtils.h
-		${GALAXY_COLLISION_HEADER_FILE}
+		../../Include/Utils/UserInteractionUtils.h
 )

@@ -1,46 +1,41 @@
 // (C) Sebastian Fiault 2026
-
-/*
-This is not a scientific program!
-This program is for visual purposes.
-This program uses metric units for the representation of data instead of
-astrological units.
-SI prefixes are applied to make data fit into 32 bit floating point variables.
-
-PROJECT DEPENDECIES:
-       C23 or newer
-       cglm
-       glad
-       gflw3
-       WINDOWS LIBS:
-           windows.h
-*/
-
-#include <process.h>
+#ifdef __STDC_LIB_EXT1__
+    #define __STDC_WANT_LIB_EXT1__
+#endif
+#include <errno.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include <Windows.h>
 
-#include <cglm/cglm.h>
-#include <glad/glad.h>
-#include <GLFW/glfw3.h>
+// Third party libraries
+#include "../Libraries/cglm-0.9.6/include/cglm/cglm.h"
+#include "../Libraries/glad/include/glad/glad.h"
+#include "../Libraries/glfw-3.4/include/GLFW/glfw3.h"
 
-#include "GalaxyCollision.h"
-#include "Types.h"
-#include "Utils/DebugUtils.h"
-#include "Utils/FileUtils.h"
-#include "Utils/GenerationUtils.h"
-#include "Utils/OpenGLUtils.h"
-#include "Utils/PhysicsUtils.h"
-#include "Utils/UserInterActionUtils.h"
+#include "../Include/GalaxyCollision.h"
+#include "../Include/Types.h"
+#include "../Include/Utils/DebugUtils.h"
+#include "../Include/Utils/FileUtils.h"
+#include "../Include/Utils/GenerationUtils.h"
+#include "../Include/Utils/OpenGLUtils.h"
+#include "../Include/Utils/PhysicsUtils.h"
+#include "../Include/Utils/UserInteractionUtils.h"
+
+#ifdef gamagos_OS_IS_WINDOWS
+    #include <Windows.h>
+#endif
 
 // THIS PROGRAM ONLY WORKS FOR WINDOWS
 
-typedef struct timespec timespec;
+// -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+// 
+// Variable declarations for variables used in main()
+// 
+// -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
 // For quitProgramOnError
 void* pointersCurrentlyInUse[1024]; //! Not for special pointers, only meant for pointers to memory on heap for malloc, calloc or realloc
@@ -48,45 +43,45 @@ size_t currentIndexPointersCurrentlyInUse = 0;
 GLuint bufferObjectsCurrentlyInUse[1024];
 size_t currentIndexbufferObjectsCurrentlyInUse = 0;
 GLuint vertexArraysCurrentlyInUse[1024];
-size_t currentIndexvertexArraysCurrentlyInUse = 0;
+size_t currentIndexVertexArraysCurrentlyInUse = 0;
 
+// Program config
 int windowWidth = 1'000;
 int windowHeight = 1'000;
-long unsigned int amountStars = 4'000;
-
-float timeSinceStart_PetaSeconds_Float = 0.0f;
-double timeSinceStart_PetaSeconds_Double = 0.0;
+long unsigned int amountStars = 20'000;
 
 int main(int argc, char **argv) 
 {
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    // 
+    // Print general information
+    // 
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
     printf_s("Starting Program\n");
-    printf_s("Compiled with C Version: %ld\n", __STDC_VERSION__);
-    #if defined(__clang__) //TODO move this macro to a separate method
-        printf_s("Compiled with: Clang %s\n", __clang_version__);
-    #elif defined(__ICC) || defined(__INTEL_COMPILER)
-        printf_s("Compiled with: The Intel C/C++ Compiler Version %d\n", __INTEL_COMPILER);
-    #elif defined(__GNUC__)
-        printf_s("Compiled with: GCC Version: %d.%d.%d\n", __GNUC__, __GNUC_MINOR__, __GNUC_PATCHLEVEL__);
-    #elif defined(_MSC_VER)
-        printf_s("Compiled with: MSVC Version %d\n", _MSC_VER);
-    #else
-        printf_s("Compiled with: Unknown compiler\n");
-    #endif
+    printf_s("Compiled for C Version: %ld\n", (long)__STDC_VERSION__); //NOSONAR, it says to remove redundant cast, but this creates safety if the type is different on different operating systems
+    const char* usedCompiler = getCompiler();
+    printf_s("Compiled with: %s\n", usedCompiler);
     const char* projectTargetPlatform = getBuildPlatform();
     printf_s("Compiled for Platform: %s\n", projectTargetPlatform);
-    printf_s("This Project Was Built for Microsoft Windows\n"); //TODO make this adapt for different OSs
-    printf_s("System default integer size is %llu bytes (%llu bits)\n", sizeof(int), sizeof(int) * 8);
-    printf_s("System default pointer size is %llu bits\n", sizeof(size_t) * 8);
+    const char* projectTargetOS = getOS();
+    printf_s("Compiled for OS: %s\n", projectTargetOS);
+    printf_s( "System default integer size is %llu bytes (%llu bits)\n", (long long unsigned)sizeof(int), (long long unsigned)(sizeof(int) * 8) );
+    printf_s( "System default pointer size is %llu bits\n", (long long unsigned)(sizeof(size_t) * 8) );
     
-    // ##############################################################################
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    // 
     // Initialize OpenGL, glad and glfw
+    // 
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
     glfwInit();
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwSetErrorCallback(glfw_error_callback);
 
+    // ==================================================================================
     // Create primary window
+    // ==================================================================================
     GLFWwindow* primaryWindow = glfwCreateWindow(windowWidth, windowHeight, "Galaxy Collision", NULL, NULL);
     if (!primaryWindow)
     {
@@ -95,7 +90,9 @@ int main(int argc, char **argv)
     }
     glfwMakeContextCurrent(primaryWindow);
 
+    // ==================================================================================
     // Load glad
+    // ==================================================================================
     int successGlad = gladLoadGLLoader((GLADloadproc)glfwGetProcAddress);
     if (!successGlad)
     {
@@ -107,13 +104,17 @@ int main(int argc, char **argv)
     glViewport(0, 0, windowWidth, windowHeight);
     glfwSetFramebufferSizeCallback(primaryWindow, framebuffer_size_callback);
 
-    // Setup/Config
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    // 
+    // Setup and initial configuration
+    // 
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f); // Set the background color
 
     GLuint VAO1;
     glGenVertexArrays(1, &VAO1);
     glBindVertexArray(VAO1);
-    vertexArraysCurrentlyInUse[currentIndexvertexArraysCurrentlyInUse++] = VAO1;
+    vertexArraysCurrentlyInUse[currentIndexVertexArraysCurrentlyInUse++] = VAO1;
     
     GLuint primaryVBO; //! Only holds color, because physics are on SSBO!
     glGenBuffers(1, &primaryVBO);
@@ -128,8 +129,14 @@ int main(int argc, char **argv)
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, SSBO);
     bufferObjectsCurrentlyInUse[currentIndexbufferObjectsCurrentlyInUse++] = SSBO;
 
-    GLuint vertexShader = createShaderFromPath("Main/Resources/shaders/Vertex.glsl", true, GL_VERTEX_SHADER);
-    GLuint fragmentShader = createShaderFromPath("Main/Resources/shaders/Fragment.glsl", true, GL_FRAGMENT_SHADER);
+    // Paths to shader files relative to build root
+    char vertexShaderPath[_MAX_PATH] = GAMAGOS_BUILD_ROOT_DIR;
+    char fragmentShaderPath[_MAX_PATH] = GAMAGOS_BUILD_ROOT_DIR;
+    errno_t success = 0; // NOSONAR
+    success = strcat_s(vertexShaderPath, _MAX_PATH, "Main/Resources/shaders/Vertex.glsl");
+    success = strcat_s(fragmentShaderPath, _MAX_PATH, "Main/Resources/shaders/Fragment.glsl");
+    GLuint vertexShader = createShaderFromPath(vertexShaderPath, true, GL_VERTEX_SHADER);
+    GLuint fragmentShader = createShaderFromPath(fragmentShaderPath, true, GL_FRAGMENT_SHADER);
     
     GLuint shaders[] = {
         vertexShader,
@@ -137,35 +144,42 @@ int main(int argc, char **argv)
     };
     GLuint primaryShaderProgram = createShaderProgram(shaders, 2);
     glUseProgram(primaryShaderProgram);
-    // ##############################################################################
 
     printf_s("Particle count for current simulation: %lu\n", amountStars);
 
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    // 
     // Galaxy Generation
+    // 
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
     printf_s("Starting galaxy generation\n");
 
+    // ==================================================================================
     // Black hole(s)
+    // ==================================================================================
     BlackHole_32 parentBlackHole = {
         .position_Terameters = (Vector3_Int32){0, 0, 0},
         .velocity_KilometersPerSecond = (Vector3_Float32){0.0f, 0.0f, 0.0f},
         .mass_10_BillionQuettagrams = 10'000.0f,
-        .standardGravitationalParameter_TerametersCubedPerPetaecondSquared = 0.0f, // Assigned later
+        .standardGravitationalParameter_TerametersCubedPerPetasecondSquared = 0.0f, // Assigned later
         .rotationAxis = (Vector3_Float32){0.0f, 1.0f, 0.0f},
         .rotatesClockwise = true
     };
-    parentBlackHole.standardGravitationalParameter_TerametersCubedPerPetaecondSquared = GRAVITATIONAL_CONSTANT_FLOAT * parentBlackHole.mass_10_BillionQuettagrams;
+    parentBlackHole.standardGravitationalParameter_TerametersCubedPerPetasecondSquared = GRAVITATIONAL_CONSTANT_FLOAT * parentBlackHole.mass_10_BillionQuettagrams;
 
-    Star_32* galaxy = generateStars32Galaxy(amountStars, parentBlackHole);
+    Star_32* galaxy = generateStars32Galaxy((uint32_t)amountStars, parentBlackHole);
     pointersCurrentlyInUse[currentIndexPointersCurrentlyInUse++] = galaxy;
 
-    // Memory allocations
+    // ==================================================================================
+    // Memory allocations and initial copying
+    // ==================================================================================
     float* positions = calloc( (size_t)(amountStars * 4), sizeof(float) ); 
     pointersCurrentlyInUse[currentIndexPointersCurrentlyInUse++] = positions;
     if (!positions)
     {
         quitProgramOnError(pointersCurrentlyInUse, currentIndexPointersCurrentlyInUse + 1,
                            bufferObjectsCurrentlyInUse, currentIndexbufferObjectsCurrentlyInUse + 1,
-                           vertexArraysCurrentlyInUse, currentIndexvertexArraysCurrentlyInUse,
+                           vertexArraysCurrentlyInUse, currentIndexVertexArraysCurrentlyInUse,
                            (GLuint[]) {primaryShaderProgram}, 1,
                            "Failed to allocate memory for positions (Main.c, main())");
         return 1; //TODO make buffer that has all pointers that should be freed on quit
@@ -178,7 +192,7 @@ int main(int argc, char **argv)
     {
         quitProgramOnError(pointersCurrentlyInUse, currentIndexPointersCurrentlyInUse + 1,
                            bufferObjectsCurrentlyInUse, currentIndexbufferObjectsCurrentlyInUse + 1,
-                           vertexArraysCurrentlyInUse, currentIndexvertexArraysCurrentlyInUse,
+                           vertexArraysCurrentlyInUse, currentIndexVertexArraysCurrentlyInUse,
                            (GLuint[]) {primaryShaderProgram}, 1,           
                            "Failed to allocate memory for velocities (Main.c, main())");
         return 1;
@@ -190,7 +204,7 @@ int main(int argc, char **argv)
     {
         quitProgramOnError(pointersCurrentlyInUse, currentIndexPointersCurrentlyInUse + 1,
                            bufferObjectsCurrentlyInUse, currentIndexbufferObjectsCurrentlyInUse + 1,
-                           vertexArraysCurrentlyInUse, currentIndexvertexArraysCurrentlyInUse,
+                           vertexArraysCurrentlyInUse, currentIndexVertexArraysCurrentlyInUse,
                            (GLuint[]) {primaryShaderProgram}, 1,
                            "Failed to allocate memory for colors (Main.c, main())");
         return 1;
@@ -198,35 +212,35 @@ int main(int argc, char **argv)
 
     // Copying data from galaxy to custom buffers and doing some normalization on the data
     size_t incrementForForLoop = 4;
-    for (size_t i = 0; i < (amountStars * 4); i += incrementForForLoop )
+    for (size_t i = 0; i < ((unsigned long long)amountStars * 4); i += incrementForForLoop )
     {
         size_t galaxyIndex = i / incrementForForLoop;
-		positions[i]     = galaxy[galaxyIndex].position_Terameters.x; //DELETME: This does not work for some random reason
-        positions[i + 1] = galaxy[galaxyIndex].position_Terameters.y;
-        positions[i + 2] = galaxy[galaxyIndex].position_Terameters.z;
+		positions[i]     = (float)galaxy[galaxyIndex].position_Terameters.x; //DELETME: This does not work for some random reason
+        positions[i + 1] = (float)galaxy[galaxyIndex].position_Terameters.y;
+        positions[i + 2] = (float)galaxy[galaxyIndex].position_Terameters.z;
         positions[i + 3] = 0; // for padding bytes
     }
 
     //! Temporary
     //TODO make a method for this
     // Separate the positions into two separate blocks so that those can collide and look cool
-    float offsetXposition = 4.0f;
-    float offsetYposition = 2.0f;
+    float offsetXposition = 60.0f;
+    float offsetYposition = 60.0f;
     float offsetZposition = 0.0f;
-    for (size_t i = 0; i < ( (amountStars * 4) / 2 ); i += incrementForForLoop) // first half
+    for (size_t i = 0; i < ( ((unsigned long long)amountStars * 4) / 2 ); i += incrementForForLoop) // first half
     {
         positions[i] += offsetXposition;
         positions[i + 1] += offsetYposition;
         positions[i + 2] += offsetZposition;
     }
-    for (size_t i = ((amountStars * 4) / 2); i < (amountStars * 4); i += incrementForForLoop) // second half
+    for (size_t i = (((unsigned long long)amountStars * 4) / 2); i < ((unsigned long long)amountStars * 4); i += incrementForForLoop) // second half
     {
         positions[i] -= offsetXposition;
         positions[i + 1] -= offsetYposition;
         positions[i + 2] -= offsetZposition;
     }
 
-    for (size_t i = 0; i < (amountStars * 4); i += incrementForForLoop)
+    for (size_t i = 0; i < ((unsigned long long)amountStars * 4); i += incrementForForLoop)
     {
         size_t galaxyIndex = i / incrementForForLoop;
         velocities[i]     = galaxy[galaxyIndex].velocity_KilometersPerSecond.x;
@@ -235,7 +249,7 @@ int main(int argc, char **argv)
         velocities[i + 3] = 0; // for padding bytes
     }
     
-    for (size_t i = 0; i < (amountStars * 4); i += 4)
+    for (size_t i = 0; i < ((unsigned long long)amountStars * 4); i += 4)
     {
         size_t galaxyIndex = i / 4;
         colors[i]     = (float)(galaxy[galaxyIndex].color.Red)   / 255.0f;
@@ -253,28 +267,30 @@ int main(int argc, char **argv)
         averageVelocity[1] += velocities[i + 1];
         averageVelocity[2] += velocities[i + 2];
     }
-    averageVelocity[0] /= amountStars;
-    averageVelocity[1] /= amountStars;
-    averageVelocity[2] /= amountStars;
-    for (size_t i = 0; i < (size_t)(amountStars * 3); i += 3) // Apply the opposite of the average velocity of all particles
+    averageVelocity[0] /= (float)amountStars;
+    averageVelocity[1] /= (float)amountStars;
+    averageVelocity[2] /= (float)amountStars;
+    for (size_t i = 0; i < (size_t)(amountStars * 4); i += incrementForForLoop) // Apply the opposite of the average velocity of all particles
     {                                                         // to all particles to set their average velocity to 0 so that they do not drift away from the center
         velocities[i]     -= averageVelocity[0];
         velocities[i + 1] -= averageVelocity[1];
         velocities[i + 2] -= averageVelocity[2];
+        velocities[i + 3] -= 0; // For padding bytes
     }
+
     //! Temporary
     //TODO make a method for this
     // Give the 2 clusters velocities that make them collide
-    float offsetXvelocity = -0.29f;
-    float offsetYvelocity = 0.0f;
+    float offsetXvelocity = -2.0f;
+    float offsetYvelocity = -3.78f;
     float offsetZvelocity = 0.0f;
-    for (size_t i = 0; i < ((amountStars * 4) / 2); i += incrementForForLoop) // first half
+    for (size_t i = 0; i < (((unsigned long long)amountStars * 4) / 2); i += incrementForForLoop) // first half
     {
         velocities[i] += offsetXvelocity;
         velocities[i + 1] += offsetYvelocity;
         velocities[i + 2] += offsetZvelocity;
     }
-    for (size_t i = ((amountStars * 4) / 2); i < (amountStars * 4); i += incrementForForLoop) // second half
+    for (size_t i = (((unsigned long long)amountStars * 4) / 2); i < ((unsigned long long)amountStars * 4); i += incrementForForLoop) // second half
     {
         velocities[i] -= offsetXvelocity;
         velocities[i + 1] -= offsetYvelocity;
@@ -294,86 +310,152 @@ int main(int argc, char **argv)
     {
         quitProgramOnError(pointersCurrentlyInUse, currentIndexPointersCurrentlyInUse + 1,
                            bufferObjectsCurrentlyInUse, currentIndexbufferObjectsCurrentlyInUse + 1,
-                           vertexArraysCurrentlyInUse, currentIndexvertexArraysCurrentlyInUse,
+                           vertexArraysCurrentlyInUse, currentIndexVertexArraysCurrentlyInUse,
                            (GLuint[]) {primaryShaderProgram}, 1,
                            "Failed to allocate memory for bufferData (Main.c, main())");
         return 1;
     }
 
     size_t i4 = 0;
+    success = 0;
     for (size_t i = 0; i < amountStars; i++)
     {
-        memcpy_s( // Positions 
+        success = gamagos_memcpy_s( // Positions 
             &bufferData[i].position, 
             sizeof(float) * 4,
             &positions[i4],
             sizeof(float) * 4
         );
-        memcpy_s( // Velocities
+        if (success != 0)
+        {
+            quitProgramOnError(pointersCurrentlyInUse, currentIndexPointersCurrentlyInUse + 1, //TODO make better abstraction for this
+                bufferObjectsCurrentlyInUse, currentIndexbufferObjectsCurrentlyInUse + 1,
+                vertexArraysCurrentlyInUse, currentIndexVertexArraysCurrentlyInUse,
+                (GLuint[]) {primaryShaderProgram},
+                1,
+                formatString("Memory Copy of positions into bufferData failed with Code %d (main() Main.c))\n", success)
+            );
+            return 1;
+        }
+
+        success = gamagos_memcpy_s( // Velocities
             &bufferData[i].velocity,
             sizeof(float) * 4,
             &velocities[i4],
             sizeof(float) * 4
         );
+        if (success != 0)
+        {
+            quitProgramOnError(pointersCurrentlyInUse, currentIndexPointersCurrentlyInUse + 1,
+                bufferObjectsCurrentlyInUse, currentIndexbufferObjectsCurrentlyInUse + 1,
+                vertexArraysCurrentlyInUse, currentIndexVertexArraysCurrentlyInUse,
+                (GLuint[]) {
+                primaryShaderProgram
+            },
+                1,
+                formatString("Memory Copy of velocities into bufferData failed with Code %d (main() Main.c))\n", success)
+            );
+            return 1;
+        }
+
         i4 += 4;
     }
+
     glBufferData(GL_ARRAY_BUFFER, sizeof(vec4) * amountStars, colors, GL_STATIC_DRAW); // Copy the newly generated galaxy into VRAM
-    glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(vec3) * 2 * amountStars, bufferData, GL_DYNAMIC_DRAW);
+    glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(float) * 8 * amountStars, bufferData, GL_DYNAMIC_DRAW);
     safer_free((void**)& positions);
     safer_free((void**)& velocities);
     safer_free((void**)& colors);
     safer_free((void**)& bufferData);
 
-    glEnable(GL_DEPTH_TEST);
     printKeybinds();
 
-    // ### Variable definitions for loop ###
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    // 
+    // Variable definitions for render loop
+    // 
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    
+    // ==================================================================================
     // Variables for physics
-    double frameRate = 0.0;
-    float accelerationMinimum = 0.000'002f;
+    // ==================================================================================
+    double timeLastFrame = glfwGetTime();
+    float accelerationMinimum = 0.000'01f;
+    float accelerationMinimum_Maximum = 0.000'1f; //? debugging why the one particle blob is smaller than the other and implementing my new clean way to comment (+-+-+-+-+ and ========) and also making the perspective proj matrix only be sent when updated the same way I did with the view matrix
     float distanceMaximum = 0.0f;
-    float drag = 1.002;
-	float deltaTime = 0.0f;
-    float force = 0.0f;
-    float forceMinimum = 0.0f;
-    float mass = 1'920'000.0f; // All bodies weight the same for now
-    float speedCap = 9'091.0f; //TODO make this be a cap on acceleration instead and make calculate what acceleration to use with distance, preferably the radius of the largest star
+	float deltaTime_Seconds = 0.1f; // Deltatime being zero on first frame causes issues
+    float mass = 5'999'999'999.0f; // All bodies weight the same for now
+    float mass_previous = mass;
+    float speedCap = 9'091.0f; //TODO make this be a cap on acceleration instead and make calculate what acceleration to use with distance, preferably the radius of the largest star!
+    float speedCap_previous = speedCap;
 	float timeWarp = 1.0f;
-    float timeWarpedDeltaTime = 0.0f; // For later use, do not set outside of render loop
-    size_t bufferDataIndex = 0;
-    vec3 normalizedDirectionVector = { 0.0f }; //! This vector must remain normalized [1.0f; -1.0f]!
+    float timeWarp_previous = timeWarp;
+
+    // ==================================================================================
     // Variables for camera
+    // ==================================================================================
     float camX = 0.0f;
     float camY = 0.0f;
     float camZ = 0.0f;
     float camCurrentOrbitAngle = 0.0f;
     float fovY = 70.0f;
-    float radius = 4.0f;
+    float radius = 155.0f;
     float cameraUserInputSpeed = 0.5f;
     float camOrbitingSpeed = 0.01f; // bigger means slower
-    // Other variables
+
+    // ==================================================================================
+    // Variables for Graphics Settings
+    // ==================================================================================
+    double FPSLossTolerance = 5.0;
+    double FPSminimum = 24.0; // A framerate minimum is needed, because at low framerates physics start to get bad
+    GLFWmonitor* primaryMonitor = glfwGetPrimaryMonitor();
+    const GLFWvidmode* videoModePrimaryMonitor = glfwGetVideoMode(primaryMonitor);
+    double targetFrameRate = (double)(videoModePrimaryMonitor->refreshRate);
+
+    // ==================================================================================
+    // Variables for Telemetry Output
+    // ==================================================================================
+    double frameRate = 0.0;
     double secondsToWaitForInfoOutputUpdate = 0.5;
     double secondWaitedForInfoOutPutUpdate = 0.0;
-    double timeLastFrame = glfwGetTime();
 
-    // ### Setup Uniforms ###
-    // Uniforms for graphics
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    // 
+    // Set up uniforms for graphics
+    // 
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
     mat4 viewMatrix = {0};
-    camX = sin(camCurrentOrbitAngle) * radius;
-    camZ = cos(camCurrentOrbitAngle) * radius;
+    mat4 viewMatrix_previous = {0};
+    camX = (float)sin(camCurrentOrbitAngle) * radius;
+    camZ = (float)cos(camCurrentOrbitAngle) * radius;
     glm_lookat(
         (vec3){ camX, camY, camZ },
         (vec3){ 0.0f, 0.0f, 0.0f },
         (vec3){ 0.0f, 1.0f, 0.0f },
         viewMatrix
     );
+    success = 0; // NOSONAR, setting the value to zero is a safety measure to avoid garbage data causing issues
+    success = gamagos_memcpy_s(viewMatrix_previous, sizeof(mat4), viewMatrix, sizeof(mat4));
+    if (success != 0)
+    {
+        quitProgramOnError(pointersCurrentlyInUse, currentIndexPointersCurrentlyInUse + 1,
+            bufferObjectsCurrentlyInUse, currentIndexbufferObjectsCurrentlyInUse + 1,
+            vertexArraysCurrentlyInUse, currentIndexVertexArraysCurrentlyInUse,
+            (GLuint[]) {
+            primaryShaderProgram
+        },
+            1,
+            formatString("Memory Copy of viewMatrix to viewMatrix_previous failed with error code: %d (main() (Main.c)))\n", success)
+        );
+        return 1;
+    }
     GLuint viewMatrixUniformLocation = glGetUniformLocation(primaryShaderProgram, "viewMatrix");
     glUniformMatrix4fv(viewMatrixUniformLocation, 1, GL_FALSE, (GLfloat*)viewMatrix);
 
     mat4 perspectiveProjectionMatrix = {0};
     float aspectRatio = (float)windowWidth / (float)windowHeight;
-    float nearZ = 0.04f;
-    float farZ = 6'000'000.0f;
+    float nearZ = 0.1f;
+    float farZ = 7'000'000.0f;
     glm_perspective( glm_rad(fovY), aspectRatio, nearZ, farZ, perspectiveProjectionMatrix );
     GLuint perspectiveProjectionMatrixUniformLocation = glGetUniformLocation(primaryShaderProgram, "projectionMatrix");
     glUniformMatrix4fv(perspectiveProjectionMatrixUniformLocation, 1, GL_FALSE, (float*)perspectiveProjectionMatrix);
@@ -387,21 +469,18 @@ int main(int argc, char **argv)
     };
     glfwSetWindowUserPointer(primaryWindow, &parametersForCglmPerspectiveTemporary);
 	parametersFor_cglm_perspective* parametersForCglmPerspective = 0; // Initialize the variable for later use
-
-    // Uniforms for physics
+	
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    // 
+    // Set up uniforms for physics
+    // 
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
     GLuint distanceMaximumUniformLocation = glGetUniformLocation(primaryShaderProgram, "distanceMaximum"); // TODO abstract physics into a method
     distanceMaximum = sqrtf( (GRAVITATIONAL_CONSTANT_FLOAT * mass) / accelerationMinimum ); // a = F / m;  F = G * (m1 * m2) / (d^2);  a = (G * m^2 / d^2) / m  <=>  a = G * m / d^2;  Solve for d:  <=>  a * d^2 = G * m  <=>  d^2 = (G * m) / a 
     glUniform1f(distanceMaximumUniformLocation, distanceMaximum);                           // <=>  d = sqrt( (G * m) / a )    
                                                                                             //Note: m1 = m2 here since all objects have the same mass, therefore m1 * m2 = m1^2 or m^2 for short
-    GLuint dragUniformLocation = glGetUniformLocation(primaryShaderProgram, "drag");
-    glUniform1f(dragUniformLocation, drag);
-	
-	GLuint deltaTimeUniformLocation = glGetUniformLocation(primaryShaderProgram, "deltaTime");
-	glUniform1f(deltaTimeUniformLocation, deltaTime);
-
-    GLuint forceMinumUniformLocation = glGetUniformLocation(primaryShaderProgram, "forceMinimum");
-    forceMinimum = getGravitationalForce_32(mass, mass, distanceMaximum);
-    glUniform1f(forceMinumUniformLocation, forceMinimum);
+	GLuint deltaTimeUniformLocation = glGetUniformLocation(primaryShaderProgram, "deltaTime_Seconds");
+	glUniform1f(deltaTimeUniformLocation, deltaTime_Seconds);
 
     GLuint massUniformLocation = glGetUniformLocation(primaryShaderProgram, "mass");
     glUniform1f(massUniformLocation, mass);
@@ -411,25 +490,48 @@ int main(int argc, char **argv)
 	
 	GLuint timeWarpUniformLocation = glGetUniformLocation(primaryShaderProgram, "timeWarp");
 	glUniform1f(timeWarpUniformLocation, timeWarp);
-    
-    // Uniforms for both
-    GLuint amountStarsUniformLocation = glGetUniformLocation(primaryShaderProgram, "amountStars");
-    glUniform1ui(amountStarsUniformLocation, amountStars);
 
-    // Make sure everything is bound technically unnecessary
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    // 
+    // Set up uniforms for physics and graphics
+    // 
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    GLuint amountStarsUniformLocation = glGetUniformLocation(primaryShaderProgram, "amountStars");
+    glUniform1ui(amountStarsUniformLocation, (GLuint)amountStars);
+
+    GLuint FPSminimumUniformLocation = glGetUniformLocation(primaryShaderProgram, "FPSminimum");
+    glUniform1f(FPSminimumUniformLocation, (GLfloat)FPSminimum);
+
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    // 
+    // Bind required resources and enable OpenGL features
+    // 
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
     glBindBuffer(GL_ARRAY_BUFFER, primaryVBO);
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, SSBO);
     glUseProgram(primaryShaderProgram);
-    
+
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_BLEND);
+    glEnable(GL_DEPTH_TEST);
+
     printf_s("Starting render-loop\n\n");
 
-    // ### Render loop ###
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    // 
+    // Render loop
+    // 
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
     while (!glfwWindowShouldClose(primaryWindow))
     {
         // Set up for next frame
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         
-        // ### Process User Input ###
+        // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+        // 
+        // Process User Input
+        // 
+        // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
         // Camera radius
         if (glfwGetKey(primaryWindow, GLFW_KEY_W)) radius = max( radius - cameraUserInputSpeed, 0.0f);
         if (glfwGetKey(primaryWindow, GLFW_KEY_S)) radius += cameraUserInputSpeed;
@@ -457,43 +559,94 @@ int main(int argc, char **argv)
             mass = min(FLT_MAX, mass * 1.01f);
             distanceMaximum = sqrtf((GRAVITATIONAL_CONSTANT_FLOAT * mass) / accelerationMinimum); // a = F / m;  F = G * (m1 * m2) / (d^2);  a = (G * m^2 / d^2) / m  <=>  a = G * m / d^2;  Solve for d:  <=>  a * d^2 = G * m  <=>  d^2 = (G * m) / a 
             glUniform1f(distanceMaximumUniformLocation, distanceMaximum);                         // <=>  d = sqrt( (G * m) / a )      Note: m1 = m2 here since all objects have the same mass, therefore m1 * m2 = m1^2 or m^2 for short 
-            forceMinimum = getGravitationalForce_32(mass, mass, distanceMaximum);
-            glUniform1f(forceMinumUniformLocation, forceMinimum);
         }
         if (glfwGetKey(primaryWindow, GLFW_KEY_C))
         {
             mass = max(FLT_MIN, mass / 1.01f);
             distanceMaximum = sqrtf((GRAVITATIONAL_CONSTANT_FLOAT * mass) / accelerationMinimum); // a = F / m;  F = G * (m1 * m2) / (d^2);  a = (G * m^2 / d^2) / m  <=>  a = G * m / d^2;  Solve for d:  <=>  a * d^2 = G * m  <=>  d^2 = (G * m) / a 
             glUniform1f(distanceMaximumUniformLocation, distanceMaximum);                         // <=>  d = sqrt( (G * m) / a )      Note: m1 = m2 here since all objects have the same mass, therefore m1 * m2 = m1^2 or m^2 for short
-            forceMinimum = getGravitationalForce_32(mass, mass, distanceMaximum);
-            glUniform1f(forceMinumUniformLocation, forceMinimum);
         }
-
-        // Drag
-        if (glfwGetKey(primaryWindow, GLFW_KEY_F)) drag = min(FLT_MAX, drag * 1.000'002f);
-        if (glfwGetKey(primaryWindow, GLFW_KEY_G)) drag = max(1.0f, drag / 1.000'002f);
 
         // Velocity cap
         if (glfwGetKey(primaryWindow, GLFW_KEY_1)) speedCap = min(FLT_MAX, speedCap * 1.002f);
         if (glfwGetKey(primaryWindow, GLFW_KEY_2)) speedCap = max(FLT_MIN, speedCap / 1.002f);
 
+        // Timewarp
+        if (glfwGetKey(primaryWindow, GLFW_KEY_9)) timeWarp = min(FLT_MAX, timeWarp * 1.002f);
+        if (glfwGetKey(primaryWindow, GLFW_KEY_0)) timeWarp = max(FLT_MIN, timeWarp / 1.002f);
+
         // Move camera
-        mat4 viewMatrix = { 0 };
-        camX = sin(camCurrentOrbitAngle) * radius;
-        camZ = cos(camCurrentOrbitAngle) * radius;
+        glm_mat4_identity(viewMatrix);
+        camX = (float)sin(camCurrentOrbitAngle) * radius;
+        camZ = (float)cos(camCurrentOrbitAngle) * radius;
         glm_lookat(
             (vec3) { camX, camY, camZ },
             (vec3) { 0.0f, 0.0f, 0.0f },
             (vec3) { 0.0f, 1.0f, 0.0f },
             viewMatrix
         );
-        // Send updated uniforms to GPU
-        glUniformMatrix4fv(viewMatrixUniformLocation, 1, GL_FALSE, (GLfloat*)viewMatrix);
-        glUniform1f(dragUniformLocation, drag);
-        timeWarpedDeltaTime = timeWarp * deltaTime; //? Left off debugging delta time issue and weird center point, also left of finding out how to use breakpoints with my new cmake build, because vs is not playing along anymore
-        glUniform1f(deltaTimeUniformLocation, timeWarpedDeltaTime);
-		glUniform1f(massUniformLocation, mass);
-		glUniform1f(speedCapUniformLocation, speedCap);
+
+        // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+        // 
+        // Send updated uniforms to GPU, if their values changed
+        // 
+        // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+        // View matrix
+        if (gamagos_compare_mat4(viewMatrix, viewMatrix_previous))
+        {
+            glUniformMatrix4fv(viewMatrixUniformLocation, 1, GL_FALSE, (GLfloat*)viewMatrix);
+        }
+        success = gamagos_memcpy_s(viewMatrix_previous, sizeof(mat4), viewMatrix, sizeof(mat4)); //TODO for some reason this needs to be outside the if statement for stability and I don't know why. Find out why
+        if (success != 0)
+        {
+            quitProgramOnError(pointersCurrentlyInUse, currentIndexPointersCurrentlyInUse + 1,
+                bufferObjectsCurrentlyInUse, currentIndexbufferObjectsCurrentlyInUse + 1,
+                vertexArraysCurrentlyInUse, currentIndexVertexArraysCurrentlyInUse,
+                (GLuint[]) {
+                primaryShaderProgram
+            },
+                1,
+                formatString("Memory Copy of viewMatrix to viewMatrix_previous failed with error code: %d (main() (Main.c)))\n", success)
+            );
+            return 1;
+        }
+        // Mass
+        if (mass != mass_previous)
+        {
+            glUniform1f(massUniformLocation, mass);
+            mass_previous = mass;
+        }
+        // Speed cap
+        if (speedCap != speedCap_previous)
+        {
+            glUniform1f(speedCapUniformLocation, speedCap);
+            speedCap_previous = speedCap;
+        }
+        // Time warp
+        if (timeWarp != timeWarp_previous)
+        {
+            glUniform1f(timeWarpUniformLocation, timeWarp);
+            timeWarp_previous = timeWarp;
+        }
+        // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+        // 
+        // Send updated uniforms to GPU whose values are always different
+        // 
+        // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+        // Distance maximum
+        accelerationMinimum *= frameRate >= targetFrameRate - FPSLossTolerance ? 0.99f : 1.01f ; // >= Because with Vsync the frameRate can never be more than the target frame rate
+        accelerationMinimum = min(accelerationMinimum, accelerationMinimum_Maximum);
+        accelerationMinimum = max(accelerationMinimum, FLT_MIN);
+        distanceMaximum = sqrtf((GRAVITATIONAL_CONSTANT_FLOAT * mass) / accelerationMinimum); // a = F / m;  F = G * (m1 * m2) / (d^2);  a = (G * m^2 / d^2) / m  <=>  a = G * m / d^2;  Solve for d:  <=>  a * d^2 = G * m  <=>  d^2 = (G * m) / a 
+        glUniform1f(distanceMaximumUniformLocation, distanceMaximum);                         // <=>  d = sqrt( (G * m) / a )      Note: m1 = m2 here since all objects have the same mass, therefore m1 * m2 = m1^2 or m^2 for short
+        
+        // Delta time
+        if (deltaTime_Seconds > 1.0f / (float)FPSminimum)
+        {
+            deltaTime_Seconds = 1.0f / (float)FPSminimum;
+            printf_s("%s Frame rate too low, slowing down physics\n", WARNING_TAG);
+        }
+        glUniform1f(deltaTimeUniformLocation, timeWarp * deltaTime_Seconds);
 
 		parametersForCglmPerspective = glfwGetWindowUserPointer(primaryWindow);
 		if (parametersForCglmPerspective->matrixGotChanged)
@@ -502,33 +655,51 @@ int main(int argc, char **argv)
 			parametersForCglmPerspective->matrixGotChanged = false;
 		}
 
+        // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+        // 
         // Main draw call
-        glDrawArrays(GL_POINTS, 0, amountStars); //TODO find way to make this not need a VBO and make it just draw amountStars GL_POINTS in a way that doesn't waste RAM with an unused VBO, since all the is in the SSBO anyways!
+        // 
+        // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+        glDrawArrays(GL_POINTS, 0, (GLsizei)amountStars); //TODO find way to make this not need a VBO and make it just draw amountStars GL_POINTS in a way that doesn't waste RAM with an unused VBO, since all the is in the SSBO anyways!
 
         glfwSwapBuffers(primaryWindow);
         glfwPollEvents();
 
+        // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+        // 
         // Output
+        // 
+        // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
         if (secondsToWaitForInfoOutputUpdate <= secondWaitedForInfoOutPutUpdate) // Limit the amount of times output get's printed
         {
             frameRate = 1 / (glfwGetTime() - timeLastFrame);
-            printf_s("\rFPS: %-4.0lf Delta time: %-4.5f Time warp: %-6.1f Particle mass: %-7.2g  Drag: %-10f  Speed cap: %-12.1f  Camera speed: %-8.1f", frameRate, deltaTime, timeWarp, mass, drag, speedCap, cameraUserInputSpeed);
+            printf_s("\rFPS: %-4.0lf  Delta time: %-4.5f  Time warp: %-6.4f  Particle mass: %-g  Speed cap: %-12.1f  Camera speed: %-8.1f  Acceleration Minimum: %-g    ", 
+                frameRate, deltaTime_Seconds, timeWarp, mass, speedCap, cameraUserInputSpeed, accelerationMinimum);
             secondWaitedForInfoOutPutUpdate = 0;
         }
         else
         {
             secondWaitedForInfoOutPutUpdate += glfwGetTime() - timeLastFrame;
         }
-		deltaTime = glfwGetTime() - timeLastFrame;
+		deltaTime_Seconds = (float)( glfwGetTime() - timeLastFrame );
         timeLastFrame = glfwGetTime();
+
+        if (deltaTime_Seconds > 1.0f / FPSminimum)
+        {
+            printf_s("\n\n%s your device cannot currently achieve the minimum framerate required by the simulation.\nConsider lowering physics accuracy or lowering particle amount if you consistently don't meet the frame rate minimum.\nIf this is transient it is not an issue.\n", WARNING_TAG);
+        }
     }
 
-    // Exit program
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+    // 
+    // Exit program on completion
+    // 
+    // -+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
     GLuint buffersToDelete[] = {
         primaryVBO,
         SSBO
     };
-    glDeleteBuffers(2, buffersToDelete);
+    glDeleteBuffers(2, buffersToDelete); //TODO make version of quitProgramOnError from DebugUtils.c for just quitting the program
     glDeleteVertexArrays(1, &VAO1);
     glDeleteProgram(primaryShaderProgram);
     glfwTerminate();
@@ -543,6 +714,8 @@ int main(int argc, char **argv)
 //TODO make config for initial values of simulation be read in via json for better usability
 //TODO add more camera controls maybe with mouse? But keep orbiting mode!
 //TODO add adaptive physics calculation capping. Specifically make accelerationMinimum adaptive
+//TODO seperate physics "frame rate" from graphical frame rate to allow for more precision if there is compute to spare and for more accurate physics at low framerates and also to make graphical frame rate more stable
+//TODO do major code cleanup and lots of abstractions
 
 // Stuff to do at school
 //TODO in cmake make sure target_sources also get ALL non std header files
