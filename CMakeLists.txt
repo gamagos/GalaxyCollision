@@ -1,17 +1,44 @@
 ﻿# (C) Sebastian Fiault 2026
 
 cmake_minimum_required (VERSION 4.2.3)
-message("++ [WARNING] This project must be built for x86_64 for debugging with GPU debugging software to work!") #TODO make my custom messages start with "++ " so they fit better with standard cmake output while still being distinguishable
-message("++ [INFO] Using CMake Version: ${CMAKE_VERSION}")
 project(GalaxyCollision
-	HOMEPAGE_URL "https://github.com/gamagos/GalaxyCollision" 
-	VERSION 0.4
-	DESCRIPTION "A physics simulation of two galaxies colliding"
-	LANGUAGES C
+HOMEPAGE_URL "https://github.com/gamagos/GalaxyCollision" 
+VERSION 0.4
+DESCRIPTION "A physics simulation of two galaxies colliding"
+LANGUAGES C
 )
 set(CMAKE_C_STANDARD 23)
 add_compile_definitions(GAMAGOS_BUILD_ROOT_DIR="${CMAKE_BINARY_DIR}/")
 
+# +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-
+#
+# Custom CMake stuff used in this project to 
+# streamline things
+#
+# +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-
+
+# ==========================================================
+# Custom message() function to make CMake output
+# prettier and more readable
+# ==========================================================
+set(CustomMessagePrefix "++ ")
+function(gamagos_message message)
+set(processedMessage "")
+string(CONCAT processedMessage CustomMessagePrefix message)
+message(${processedMessage})
+endfunction(gamagos_message)
+
+# =======================================
+# Other useful custom variables
+# =======================================
+
+set(InfoTag "[INFO] ")
+set(DebugTag "[DEBUG] ")
+set(WarningTag "[WARNING] ")
+set(ErrorTag "[ERROR] ")
+
+gamagos_message("${WarningTag}This project must be built for x86_64 for debugging with GPU debugging software to work!") #TODO make my custom messages start with "++ " so they fit better with standard cmake output while still being distinguishable
+gamagos_message("${InfoTag}Using CMake Version: ${CMAKE_VERSION}")
 add_subdirectory("Main")
 
 # +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-
@@ -25,7 +52,7 @@ add_subdirectory("Main")
 # IMPORTANT: Release builds should always build static libraries and use static linking!
 #            Debug builds should use however use dynamic linking to support the use of address sanitizers!
 #
-# OTHER: It is prefered, that you build the project with clang though you can use other compilers if you'd like
+# OTHER: It is preferred, that you build the project with clang though you can use other compilers if you'd like
 #
 # ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////// #TODO add these types of comments to sys as well
 
@@ -46,7 +73,7 @@ if (CMAKE_C_COMPILER_ID MATCHES "GCC|Clang")
 	# Options for Debug mode
 	# ===============================
 	if (CMAKE_BUILD_TYPE MATCHES "Debug")
-		message("++ [INFO] BUILDING DEBUG MODE") #TODO make variables for tags like [INFO] [WARNING] etc. in CMake
+		gamagos_message("${InfoTag}BUILDING DEBUG MODE")
 		# --------------------------------------------------------
 		# Address sanitization for easier debugging of memory bugs
 		# --------------------------------------------------------
@@ -58,7 +85,7 @@ if (CMAKE_C_COMPILER_ID MATCHES "GCC|Clang")
 	# Options for Release mode
 	# ===============================
 	if (CMAKE_BUILD_TYPE MATCHES "Release")
-		message("++ [INFO] BUILDING Release MODE") #TODO make variables for tags like [INFO] [WARNING] etc. in CMake
+		gamagos_message("${InfoTag}BUILDING Release MODE")
 		add_compile_options(-O3 -static)
 		add_link_options(-O3 -static)
 	endif()
@@ -86,7 +113,7 @@ elseif(CMAKE_C_COMPILER_ID MATCHES "MSVC")
 		set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded") # This makes msvc build static libraries
 	endif()
 else()
-	message("++ [WARNING] Unknown compiler. Flags could not be applied, this may cause errors") #TODO make variable for tags
+	gamagos_message("${WarningTag}Unknown compiler. Flags could not be applied, this may cause errors") #TODO make variable for tags
 endif()
 
 # Copy shader files into build dir and add them as a dependency
